@@ -1,0 +1,16 @@
+site_num,road_name,wsdot_srmp,route_id,route_measure,distance_from_route,srmp_minus_measure,flag,reason
+994562,I-5,174.71,005,174.4,109.4,0.31,review: isolated outlier,small offset near cutoff: likely position noise
+996274,SR 7,58.34,007,57.99,69.7,0.35,review: isolated outlier,small offset near cutoff: likely position noise
+991944,SR 16; EB off-ramp,0.19,016,12.95,227.0,-12.76,review: isolated outlier,ramp/exit/ROW: milepost likely on a related roadway
+994911,I-90; EB Ext 27,25.37,090,25.36,112.1,0.01,review: isolated outlier,ramp/exit/ROW: milepost likely on a related roadway
+994985,I-90; WB Ext 31,28.81,090,28.8,194.9,0.01,review: isolated outlier,ramp/exit/ROW: milepost likely on a related roadway
+990865,I-90; EB Ext 45,43.87,090,43.86,117.0,0.01,review: isolated outlier,ramp/exit/ROW: milepost likely on a related roadway
+994995,I-90; Maint Yard,45.73,090,45.69,416.6,0.04,review: isolated outlier,ramp/exit/ROW: milepost likely on a related roadway
+994914,I-90; EB Ext 47,46.19,090,46.18,133.1,0.01,review: outlier group,offset dips and returns: records likely on a related roadway
+992941,I-90; WB Ext 47,46.18,090,46.18,182.8,0.0,review: outlier group,offset dips and returns: records likely on a related roadway
+935761,I-405; NB on-ramp,0.06,405,13.83,454.2,-13.77,review: isolated outlier,ramp/exit/ROW: milepost likely on a related roadway
+997651,SR 516,5.8,516,6.08,25.5,-0.28,review: outlier group,offset dips and returns: records likely on a related roadway
+998886,SR 518,2.82,518,2.43,182.4,0.39,review: outlier group,offset dips and returns: records likely on a related roadway
+992651,SR 518,3.0,518,2.61,148.2,0.39,review: outlier group,offset dips and returns: records likely on a related roadway
+930719,SR 518; WB ROW,2.99,518,2.61,197.1,0.38,review: outlier group,offset dips and returns: records likely on a related roadway
+996989,SR 520; WB ROW,0.16,520,11.78,272.1,-11.62,review: isolated outlier,ramp/exit/ROW: milepost likely on a related roadway

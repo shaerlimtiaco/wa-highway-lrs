@@ -1,0 +1,8 @@
+*.gdb/
+Index/
+ImportLog/
+GpMessages/
+.backups/
+*.lock
+.ipynb_checkpoints/
+.env
