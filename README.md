@@ -13,6 +13,7 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 - **A data steward report sorts the 42 remaining mismatches by cause.** 6 records store the accumulated route mileage (ARM) where the milepost (SRMP) belongs, for example I-90 Exit 27, recorded at 25.37 where the sign milepost is 27.29. 3 carry the milepost of a ramp rather than the mainline, 1 sits beside a milepost equation, and 32 differ by 0.5 mile or less. My original QC rules flagged all 9 of the clear errors.
 - **Overlaying speed limits and traffic volumes (dynamic segmentation) produced 1,622 combined segments on 1,586 miles of the 31 routes.** 76 barriers sit under highways carrying 100,000+ vehicles a day at 60 mph or more, where a culvert replacement means closing lanes on the region's busiest roads. 173 miles of 60 mph highway carry 100,000+ vehicles a day, while 70 mph applies mostly to rural highways under 40,000.
 - **Both layers have the same 3 gaps (13.5 miles), so the gaps are in the route network, not the data.** US 2 (ARM 275.14 to 278.73) and SR 161 (25.83 to 29.87) likely share pavement with I-90 and SR 512, where WSDOT records the roadway on the other route, and SR 509 (17.48 to 23.37) has a break in the route. Neither layer has overlaps.
+- **10 of the 31 routes changed length between WSDOT's 2010 LRS and today, so 32 barriers have a different ARM now than in 2010.** Matching points along the 2010 route lines to today's routes showed where: SR 99 lost a 1.6-mile stretch near downtown Seattle and shifted by -0.15 mile, consistent with the viaduct's replacement by the tunnel; SR 900 lost a 1.5-mile stretch and shifted by -2.51 miles; SR 16 changed at its start in Tacoma (+0.15 mile), and I-5 shifted -0.10 mile near Tacoma. A location recorded by ARM is only correct for the LRS version it was recorded in.
 - **QC review flagged 15 records and 7 milepost breaks.** The review list includes 9 ramp, exit and right-of-way records whose mileposts likely belong to a related roadway. The 5 major breaks (SR 18, SR 99, SR 167 and SR 509 twice) are consistent with realignments or route gaps.
 
 | Barriers by daily traffic (2023 AADT) | Count |
@@ -43,7 +44,8 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 5. **ARM to SRMP conversion** (`arm_to_srmp.py`): download WSDOT's All State Route Points (each point carries ARM and SRMP), find milepost equations where SRMP changes by a different amount than ARM between neighboring points, then convert each barrier from the last route point at or before it. Checked against the milepost WSDOT recorded for each barrier, within 0.05 mile.
 6. **Data steward report** (`steward_report.py`): sort every mismatch into one cause, in order: recorded ARM instead of SRMP (only where the two differ by at least 0.25 mile, so they can be told apart), ramp or related-roadway milepost (only for differences over 0.5 mile), next to a milepost equation, small difference, or unexplained. Each record gets a reason and a suggested fix.
 7. **Line event overlay** (`line_overlay.py`): download WSDOT's legal speed limits (increasing direction, route IDs like `005i`) and 2025 traffic sections, check each layer for gaps and overlaps, then cut each route wherever either layer changes so every segment carries one speed limit and one AADT. Each barrier takes the values of the segment it sits on.
-8. **Route Event Layer** to draw the events by route and milepost, and **Overlay Route Events** to attach each barrier to its 2023 AADT traffic section.
+8. **LRS versions over time** (`lrs_versions.py`, `change_points.py`): compare each route's length in WSDOT's 2010, 2022 and current LRS, then for the routes that changed, sample the measured 2010 route lines about every 0.02 mile, match each sample to the nearest point on today's route (within 30 m) and compute the shift, today's ARM minus 2010's. Off-route samples (3 or more in a row) mark stretches rebuilt elsewhere or removed. Shifts are smoothed over 7 points and count only above 0.05 mile, so small re-measurement differences don't read as realignments. Each barrier gets the shift at its location.
+9. **Route Event Layer** to draw the events by route and milepost, and **Overlay Route Events** to attach each barrier to its 2023 AADT traffic section.
 
 ## What I caught along the way
 
@@ -53,6 +55,7 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 - **My first category rules were too loose.** Reading examples from each category showed a record "recorded as ARM" where ARM and SRMP were only 0.08 mile apart, and a "ramp milepost" only 0.11 mile off. Neither explanation held up, so I required a clear gap before assigning those causes. The clear-error categories dropped from 19 records to 9, all of which my original QC had flagged.
 - **Route IDs differ between WSDOT datasets.** Speed limits add a direction letter (`005i`, `005d`), traffic sections don't (`005`), so the first download matched nothing. Printing sample records showed the format, and the speed limit layer also turned out to carry WSDOT's own SRMP with ahead/back indicators, the milepost equations from step 5 written into the data.
 - **Tiny "gaps" were rounding.** The first QA run reported 10 gaps; 7 were 0.01 mile, at the same spots in both layers, from two-decimal measures. Raising the tolerance to 0.015 mile left the 3 real ones.
+- **My first change-point run was mostly noise.** It reported 25 tiny shifts on I-5 that went up and down (-0.04, 0.00, -0.10, -0.15, -0.11) and one "missing stretch" from ARM 83 to 136 that was really 41 scattered points. A realignment shifts everything after it once and the shift stays; wobbling shifts of a few hundred feet come from WSDOT redrawing the line over 12 years. Requiring 3 off-route points in a row, smoothing the shift and counting only shifts over 0.05 mile cut the barriers flagged as shifted from 62 to 32.
 - **Ramp records get mainline traffic.** 4 of the top 10 traffic results are ramp or right-of-way records (two I-5 off-ramps, a northbound right-of-way site and one at S 288th St). Their mileposts were consistent, so QC didn't flag them, but the mainline AADT overstates the traffic over a ramp. Traffic figures for ramp and right-of-way records should be read as an upper bound.
 
 ## Outputs
@@ -68,6 +71,9 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 | `outputs/speed_traffic_segments.csv` | The 1,622 combined segments with speed limit and AADT |
 | `outputs/culverts_speed_traffic.csv` | Each barrier with its segment's speed limit and AADT |
 | `outputs/line_event_qa.csv` | Gaps and overlaps found in each line event layer |
+| `outputs/route_length_by_version.csv` | Each route's length in the 2010, 2022 and current LRS |
+| `outputs/route_change_points.csv` | Where each changed route shifted, and stretches no longer on the route |
+| `outputs/culverts_arm_2010_vs_now.csv` | Each barrier on a changed route with its 2010 ARM, current ARM and shift |
 | `outputs/culverts_traffic_map.png` | Map of barriers by milepost over traffic volumes |
 | `SOP.md` | Step-by-step procedure for repeating the analysis |
 | `lrs_pipeline.py` | The ArcGIS Pro pipeline, safe to rerun |
@@ -75,12 +81,15 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 | `arm_to_srmp.py` | Finds milepost equations and converts ARM to SRMP (pandas, no ArcGIS needed) |
 | `steward_report.py` | Sorts the mismatches into a data steward report |
 | `line_overlay.py` | Overlays speed limits and traffic sections and checks both for gaps and overlaps |
+| `lrs_versions.py` | Compares route lengths across LRS versions |
+| `change_points.py` | Finds where each route changed and which barriers' measures shifted |
 
 ## Data sources
 
 - [WSDOT State Route LRS](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/LRSData/FeatureServer/0)
 - [WSDOT Fish Passage Inventory Barrier Status](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/FishPassageData/FeatureServer/4)
 - [WSDOT All State Route Points (ARM and SRMP)](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/AllStateRoutePoints/FeatureServer/0)
+- [WSDOT historic LRS snapshots (2010, 2022)](https://services.arcgis.com/IYrj3otxNjPsrTRD/ArcGIS/rest/services/WSDOTHistoricStateRouteData24K_2010/FeatureServer)
 - [WSDOT Legal Speed Limits](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RoadwayCharacteristicData/FeatureServer/4)
 - [WSDOT Traffic Sections, 2023 AADT](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/TrafficData/FeatureServer/1)
 
