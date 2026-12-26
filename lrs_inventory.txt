@@ -1,0 +1,153 @@
+
+=== Shared/LRSData/FeatureServer ===
+
+[0] State Route Increasing (1:24K)  (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[1] State Route Decreasing (1:24K)   (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[2] State Route Ramp (1:24K)   (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[3] State Route Turnbacks (1:24K)   (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[4] State Route  Lines (1:24K)  (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+      DIRECTION  (String)  DIRECTION
+  <-- BARM  (Single)  BARM
+  <-- EARM  (Single)  EARM
+      REGION  (String)  REGION
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[6] State Route (1:500K)  (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[7] State Route Lines (1:500K)   (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+  <-- BARM  (Single)  BARM
+  <-- EARM  (Single)  EARM
+      REGION  (String)  REGION
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[8] Ferry Terminal and Proposed State Route  (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+      DISPLAY  (String)  DISPLAY
+      RT_TYPEA  (String)  RT_TYPEA
+      RT_TYPEB  (SmallInteger)  RT_TYPEB
+  <-- LRS_Date  (String)  LRS Date
+  <-- RouteID  (String)  Route ID
+  <-- StateRouteNumber  (String)  State Route Number
+  <-- RelRouteType  (String)  Rel Route Type
+  <-- RelRouteQual  (String)  Rel Route Qual
+      Shape__Length  (Double)  SHAPE.STLength()
+
+[9] State Route Linear Referencing System (LRS)  (Polyline, has M values: True)
+      OBJECTID  (OID)  OBJECTID
+  <-- RouteIdentifier  (String)  RouteIdentifier
+      Label  (String)  Label
+      SymbolCode  (String)  SymbolCode
+  <-- StateRouteNumber  (String)  StateRouteNumber
+  <-- RelatedRouteType  (String)  RelatedRouteType
+  <-- RelatedRouteQualifier  (String)  RelatedRouteQualifier
+  <-- LRSDate  (Date)  LRSDate
+      InventoryDirection  (String)  InventoryDirection
+      GlobalID  (GlobalID)  GlobalID
+      Shape__Length  (Double)  SHAPE.STLength()
+
+=== Shared/TrafficData/FeatureServer ===
+
+[0] Traffic Counts  (Point, has M values: False)
+      OBJECTID  (OID)  OBJECTID
+  <-- LRSDate  (Date)  LRSDate
+  <-- RouteIdentifier  (String)  Route ID
+      Location  (String)  Location
+      DirectionOfTravel  (String)  Direction Of Travel
+  <-- StateRouteNumber  (String)  StateRouteNumber
+  <-- RelatedRouteType  (String)  RelatedRouteType
+  <-- RelatedRouteQualifier  (String)  RelatedRouteQualifier
+      SingleUnitTruckPct  (Single)  Single Unit Truck Percent
+      DoubleUnitTruckPct  (Single)  Double Unit Truck Percent
+      TripleUnitTruckPct  (Single)  Triple Unit Truck Percent
+      AADT  (Integer)  AADT
+  <-- AccumulatedRouteMile  (Single)  AccumulatedRouteMile
+      GlobalID  (GlobalID)  GlobalID
+      ReportingYear  (SmallInteger)  ReportingYear
+
+[1] Traffic Sections  (Polyline, has M values: False)
+      OBJECTID  (OID)  OBJECTID
+  <-- LRSDate  (Date)  LRSDate
+  <-- RouteIdentifier  (String)  Route ID
+  <-- StateRouteNumber  (String)  StateRouteNumber
+  <-- RelatedRouteType  (String)  RelatedRouteType
+  <-- RelatedRouteQualifier  (String)  RelatedRouteQualifier
+      Location  (String)  Location
+      AADT  (Integer)  AADT
+      SymbolCode  (String)  SymbolCode
+      Shape__Length  (Double)  SHAPE.STLength()
+  <-- BeginAccumulatedRouteMile  (Single)  BeginAccumulatedRouteMile
+  <-- EndAccumulatedRouteMile  (Single)  EndAccumulatedRouteMile
+      GlobalID  (GlobalID)  GlobalID
+      ReportingYear  (SmallInteger)  ReportingYear
