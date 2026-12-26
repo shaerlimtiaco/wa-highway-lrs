@@ -1,0 +1,7 @@
+layer,rid,type,from,to,miles
+speed limits,002,gap,275.14,278.73,3.59
+speed limits,161,gap,25.83,29.87,4.04
+speed limits,509,gap,17.48,23.37,5.89
+traffic,002,gap,275.14,278.73,3.59
+traffic,161,gap,25.83,29.87,4.04
+traffic,509,gap,17.48,23.37,5.89
