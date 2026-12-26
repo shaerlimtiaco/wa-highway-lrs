@@ -9,6 +9,8 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 - **351 of 360 barriers (97.5%) located on their recorded state route.** Of the 9 that weren't: 5 have no route recorded in WSDOT's data, 2 are on access roads (not state highway mainline), and 2 sit more than 1,000 feet from their recorded route (SR 509 and SR 99).
 - **75 barriers sit under highway segments carrying more than 100,000 vehicles a day.** All 10 of the busiest are on I-5, with the top site at 252,000 vehicles a day near Tacoma and clusters at Federal Way and the I-405 interchange in Tukwila.
 - **The LRS measures are accumulated route mileage (ARM), not posted mileposts (SRMP).** I found this from a constant offset per route between WSDOT's recorded mileposts and the located measures (for example, SR 410 is offset by 8.87 miles at culverts 13 miles apart). WSDOT's traffic data independently confirms it: its fields are named `BeginAccumulatedRouteMile` and `EndAccumulatedRouteMile`.
+- **Converting to posted mileposts (SRMP) matched WSDOT's recorded milepost for 309 of 351 barriers (88%).** I found 65 milepost equations (places where the sign numbers jump, like +7.06 miles on US 2 at ARM 120.97) using WSDOT's state route points, and converted each barrier's ARM through them. All 7 milepost breaks my QC rules flagged turned out to be real milepost equations, and all 7 match after conversion.
+- **A data steward report sorts the 42 remaining mismatches by cause.** 6 records store the accumulated route mileage (ARM) where the milepost (SRMP) belongs, for example I-90 Exit 27, recorded at 25.37 where the sign milepost is 27.29. 3 carry the milepost of a ramp rather than the mainline, 1 sits beside a milepost equation, and 32 differ by 0.5 mile or less. My original QC rules flagged all 9 of the clear errors.
 - **QC review flagged 15 records and 7 milepost breaks.** The review list includes 9 ramp, exit and right-of-way records whose mileposts likely belong to a related roadway. The 5 major breaks (SR 18, SR 99, SR 167 and SR 509 twice) are consistent with realignments or route gaps.
 
 | Barriers by daily traffic (2023 AADT) | Count |
@@ -36,13 +38,16 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
    - *Outlier group:* the offset dips and returns to its previous level within 3 records.
    - *Milepost break:* the offset shifts and stays shifted. Only clean records are used as the reference level.
    - Records are flagged by the numbers, then explained by the label in `Road_Name` (for example, "NB on-ramp").
-5. **Route Event Layer** to draw the events by route and milepost, and **Overlay Route Events** to attach each barrier to its 2023 AADT traffic section.
+5. **ARM to SRMP conversion** (`arm_to_srmp.py`): download WSDOT's All State Route Points (each point carries ARM and SRMP), find milepost equations where SRMP changes by a different amount than ARM between neighboring points, then convert each barrier from the last route point at or before it. Checked against the milepost WSDOT recorded for each barrier, within 0.05 mile.
+6. **Data steward report** (`steward_report.py`): sort every mismatch into one cause, in order: recorded ARM instead of SRMP (only where the two differ by at least 0.25 mile, so they can be told apart), ramp or related-roadway milepost (only for differences over 0.5 mile), next to a milepost equation, small difference, or unexplained. Each record gets a reason and a suggested fix.
+7. **Route Event Layer** to draw the events by route and milepost, and **Overlay Route Events** to attach each barrier to its 2023 AADT traffic section.
 
 ## What I caught along the way
 
 - **Route IDs stored as numbers.** Importing the events CSV turned `'005'` into `5`, so only 110 of 351 events drew on the map (routes numbered 100 and up still matched). The tool reported 351 events with no error. I caught it by checking geometry, then stored route IDs as text: 351 of 351 placed.
 - **A blank that wasn't blank.** Mainline routes' `RelRouteType` holds an invisible byte-order-mark character, so filtering on an empty value would have missed them. Filtering on Route ID length avoids it.
 - **My own QC rule over-flagged.** The first version compared each record to its neighbors, so one outlier created a fake "break" next to it. The second version used a flagged outlier as a reference and flagged 18 good records. The final version walks each route using only clean records as the reference.
+- **My first category rules were too loose.** Reading examples from each category showed a record "recorded as ARM" where ARM and SRMP were only 0.08 mile apart, and a "ramp milepost" only 0.11 mile off. Neither explanation held up, so I required a clear gap before assigning those causes. The clear-error categories dropped from 19 records to 9, all of which my original QC had flagged.
 - **Ramp records get mainline traffic.** 4 of the top 10 traffic results are ramp or right-of-way records (two I-5 off-ramps, a northbound right-of-way site and one at S 288th St). Their mileposts were consistent, so QC didn't flag them, but the mainline AADT overstates the traffic over a ramp. Traffic figures for ramp and right-of-way records should be read as an upper bound.
 
 ## Outputs
@@ -52,14 +57,21 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 | `outputs/culvert_events_flagged.csv` | All 351 located barriers with route, measure, recorded milepost, offset and QC flag |
 | `outputs/exceptions_for_review.csv` | The 15 records for a data steward to review, each with a reason |
 | `outputs/culvert_aadt.csv` | Each barrier with its 2023 AADT and traffic class |
+| `outputs/milepost_equations.csv` | The 65 milepost equations on the 31 routes, with back and ahead values |
+| `outputs/culvert_events_srmp.csv` | Each barrier with its converted SRMP and the difference from WSDOT's recorded milepost |
+| `outputs/steward_report.csv` | The 42 mismatches, each with a cause, reason and suggested fix |
 | `outputs/culverts_traffic_map.png` | Map of barriers by milepost over traffic volumes |
 | `SOP.md` | Step-by-step procedure for repeating the analysis |
-| `lrs_pipeline.py` | The full pipeline, safe to rerun |
+| `lrs_pipeline.py` | The ArcGIS Pro pipeline, safe to rerun |
+| `lrs_inventory.py` | Lists the layers and fields in WSDOT's LRS and traffic services |
+| `arm_to_srmp.py` | Finds milepost equations and converts ARM to SRMP (pandas, no ArcGIS needed) |
+| `steward_report.py` | Sorts the mismatches into a data steward report |
 
 ## Data sources
 
 - [WSDOT State Route LRS](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/LRSData/FeatureServer/0)
 - [WSDOT Fish Passage Inventory Barrier Status](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/FishPassageData/FeatureServer/4)
+- [WSDOT All State Route Points (ARM and SRMP)](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/AllStateRoutePoints/FeatureServer/0)
 - [WSDOT Traffic Sections, 2023 AADT](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/TrafficData/FeatureServer/1)
 
 ## Tools
