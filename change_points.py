@@ -19,6 +19,8 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
+from lrs_tools import change_points, smooth_shift
+
 OLD = "https://services.arcgis.com/IYrj3otxNjPsrTRD/ArcGIS/rest/services/WSDOTHistoricStateRouteData24K_2010/FeatureServer"
 NOW_POINTS = "https://data.wsdot.wa.gov/arcgis/rest/services/Shared/AllStateRoutePoints/FeatureServer/0/query"
 MATCH_M = 30     # meters; a 2010 point this close to today's route is the same spot
@@ -124,31 +126,10 @@ m.to_csv("outputs/arm_shift_2010_to_now.csv", index=False)
 # 4. Describe each route ----------------------------------------------------------
 # Smooth the shift with a moving median so a single mis-snapped point can't fake a change,
 # and group off-route points into runs of consecutive points.
-m["shift_smooth"] = m.groupby("rid")["shift_mi"].transform(
-    lambda x: x.rolling(SMOOTH, center=True, min_periods=1).median()).round(2)
+m["shift_smooth"] = m.groupby("rid")["shift_mi"].transform(lambda x: smooth_shift(x, SMOOTH))
 changes = []
 for rid, g in m.groupby("rid"):
-    g = g.reset_index(drop=True)
-    run = []
-    for i, r in g.iterrows():
-        if not r.on_route_today:
-            run.append(r)
-        if (r.on_route_today or i == len(g) - 1) and run:
-            if len(run) >= MIN_RUN:
-                changes.append({"route": rid, "kind": "2010 stretch not on today's route",
-                                "arm_2010_from": run[0].arm_2010, "arm_2010_to": run[-1].arm_2010,
-                                "shift_after_mi": None})
-            run = []
-    on = g[g.on_route_today]
-    level, prev_arm = None, None
-    for r in on.itertuples():
-        if level is None:
-            level = r.shift_smooth
-        elif abs(r.shift_smooth - level) > MATERIAL:
-            changes.append({"route": rid, "kind": "shift changes", "arm_2010_from": prev_arm,
-                            "arm_2010_to": r.arm_2010, "shift_after_mi": r.shift_smooth})
-            level = r.shift_smooth
-        prev_arm = r.arm_2010
+    changes += [{"route": rid, **c} for c in change_points(g, MATERIAL, MIN_RUN)]
 changes = pd.DataFrame(changes)
 if len(changes):
     changes = changes.sort_values(["route", "arm_2010_from"])

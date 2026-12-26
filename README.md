@@ -1,5 +1,7 @@
 # Washington Highways by Milepost: Linear Referencing for Fish Passage and Traffic
 
+[![tests](https://github.com/shaerlimtiaco/wa-highway-lrs/actions/workflows/tests.yml/badge.svg)](https://github.com/shaerlimtiaco/wa-highway-lrs/actions/workflows/tests.yml)
+
 Where are King and Pierce County's salmon-blocking culverts on Washington's state highway system, by route and milepost, and how much traffic runs over them? I located WSDOT's fish passage barriers on WSDOT's linear referencing system (LRS) in ArcGIS Pro, ran a QC review of the results, and overlaid 2023 traffic volumes using dynamic segmentation.
 
 ![Fish passage barriers by milepost over 2023 traffic volumes](outputs/culverts_traffic_map.png)
@@ -58,6 +60,12 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 - **My first change-point run was mostly noise.** It reported 25 tiny shifts on I-5 that went up and down (-0.04, 0.00, -0.10, -0.15, -0.11) and one "missing stretch" from ARM 83 to 136 that was really 41 scattered points. A realignment shifts everything after it once and the shift stays; wobbling shifts of a few hundred feet come from WSDOT redrawing the line over 12 years. Requiring 3 off-route points in a row, smoothing the shift and counting only shifts over 0.05 mile cut the barriers flagged as shifted from 62 to 32.
 - **Ramp records get mainline traffic.** 4 of the top 10 traffic results are ramp or right-of-way records (two I-5 off-ramps, a northbound right-of-way site and one at S 288th St). Their mileposts were consistent, so QC didn't flag them, but the mainline AADT overstates the traffic over a ramp. Traffic figures for ramp and right-of-way records should be read as an upper bound.
 
+## Tests
+
+The milepost, overlay and change-point logic lives in `lrs_tools.py`, and the scripts import it. `tests/test_lrs_tools.py` runs it on small made-up highways where the right answer is known in advance (14 tests, no downloads), and GitHub Actions runs them on every push. Several tests lock in the mistakes caught above: a 0.01-mile rounding wobble is not a milepost equation or a gap, a ramp label alone doesn't make a ramp milepost, and wobbling shifts are not a realignment. I checked that each of those tests fails when its rule is removed from the code.
+
+Run them with `pip install pandas numpy pytest`, then `pytest`.
+
 ## Outputs
 
 | File | What it holds |
@@ -83,6 +91,8 @@ Where are King and Pierce County's salmon-blocking culverts on Washington's stat
 | `line_overlay.py` | Overlays speed limits and traffic sections and checks both for gaps and overlaps |
 | `lrs_versions.py` | Compares route lengths across LRS versions |
 | `change_points.py` | Finds where each route changed and which barriers' measures shifted |
+| `lrs_tools.py` | Shared functions for milepost equations, steward categories, line event overlay and change points |
+| `tests/test_lrs_tools.py` | 14 tests on made-up highways, run automatically by GitHub Actions |
 
 ## Data sources
 

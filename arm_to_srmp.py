@@ -14,6 +14,8 @@ import urllib.request
 
 import pandas as pd
 
+from lrs_tools import find_jumps, to_srmp
+
 POINTS_URL = "https://data.wsdot.wa.gov/arcgis/rest/services/Shared/AllStateRoutePoints/FeatureServer/0/query"
 JUMP = 0.015   # miles; bigger than 2-decimal rounding noise (0.01), smaller than real jumps
 MATCH = 0.05   # miles; converted SRMP within this of WSDOT's counts as a match
@@ -58,31 +60,13 @@ points = points.sort_values(["RouteID", "ARM"]).drop_duplicates(["RouteID", "ARM
 print(f"Downloaded {len(points):,} route points\n")
 
 # Milepost equations: SRMP moves differently from ARM between two neighboring points
-jumps = []
-for rid, g in points.groupby("RouteID"):
-    g = g.reset_index(drop=True)
-    for i in range(1, len(g)):
-        d_arm = g.ARM[i] - g.ARM[i - 1]
-        d_srmp = g.SRMP[i] - g.SRMP[i - 1]
-        if abs(d_srmp - d_arm) > JUMP:
-            jumps.append({"route": rid, "arm": round(g.ARM[i], 2), "srmp_back": round(g.SRMP[i - 1] + d_arm, 2),
-                          "srmp_ahead": round(g.SRMP[i], 2), "jump_mi": round(d_srmp - d_arm, 2)})
-jumps = pd.DataFrame(jumps)
+jumps = find_jumps(points, JUMP)
 jumps.to_csv("outputs/milepost_equations.csv", index=False)
 print(f"Milepost equations found: {len(jumps)} (saved to outputs/milepost_equations.csv)")
 print(jumps.head(10).to_string(index=False), "\n")
 
 
-def to_srmp(rid, arm):
-    """SRMP at a given ARM: start from the last route point at or before it, add the extra distance."""
-    g = points[(points.RouteID == rid) & (points.ARM <= arm)]
-    if g.empty:
-        return None
-    last = g.iloc[-1]
-    return round(last.SRMP + (arm - last.ARM), 2)
-
-
-culverts["converted_srmp"] = [to_srmp(r, m) for r, m in zip(culverts.rid, culverts.route_measure)]
+culverts["converted_srmp"] = [to_srmp(points, r, m) for r, m in zip(culverts.rid, culverts.route_measure)]
 culverts["srmp_error_mi"] = (culverts.converted_srmp - culverts.wsdot_srmp).round(2)
 culverts.to_csv("outputs/culvert_events_srmp.csv", index=False)
 

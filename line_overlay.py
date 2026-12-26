@@ -16,6 +16,8 @@ import urllib.request
 
 import pandas as pd
 
+from lrs_tools import gaps_and_overlaps, overlay
+
 SPEED_URL = "https://data.wsdot.wa.gov/arcgis/rest/services/Shared/RoadwayCharacteristicData/FeatureServer/4/query"
 TRAFFIC_URL = "https://data.wsdot.wa.gov/arcgis/rest/services/Shared/TrafficData/FeatureServer/1/query"
 GAP = 0.015  # miles; 0.01-mile seams are 2-decimal rounding, not real gaps or overlaps
@@ -71,21 +73,7 @@ print(f"Speed limit segments: {len(speed):,} | Traffic sections ({year}): {len(t
 
 
 # 1. QA: gaps and overlaps within each layer -----------------------------------
-def qa(df, name):
-    issues = []
-    for rid, g in df.sort_values(["rid", "begin"]).groupby("rid"):
-        prev_end = None
-        for b, e in zip(g["begin"], g["end"]):
-            if prev_end is not None:
-                if b - prev_end > GAP:
-                    issues.append({"layer": name, "rid": rid, "type": "gap", "from": prev_end, "to": b})
-                elif prev_end - b > GAP:
-                    issues.append({"layer": name, "rid": rid, "type": "overlap", "from": b, "to": prev_end})
-            prev_end = e if prev_end is None else max(prev_end, e)
-    return issues
-
-
-issues = pd.DataFrame(qa(speed, "speed limits") + qa(traffic, "traffic"))
+issues = pd.DataFrame(gaps_and_overlaps(speed, "speed limits", GAP) + gaps_and_overlaps(traffic, "traffic", GAP))
 if issues.empty:
     issues = pd.DataFrame(columns=["layer", "rid", "type", "from", "to"])
 issues["miles"] = (issues["to"] - issues["from"]).round(3)
@@ -95,25 +83,7 @@ print(issues.groupby(["layer", "type"])["miles"].agg(["count", "sum"]).round(2).
 
 
 # 2. Overlay: cut wherever either layer changes ---------------------------------
-def value_at(df, mid):
-    hit = df[(df["begin"] <= mid) & (df["end"] > mid)]
-    return hit.iloc[0] if len(hit) else None
-
-
-segments = []
-for rid in routes:
-    s, t = speed[speed.rid == rid], traffic[traffic.rid == rid]
-    cuts = sorted(set(s["begin"]) | set(s["end"]) | set(t["begin"]) | set(t["end"]))
-    for a, b in zip(cuts, cuts[1:]):
-        if b - a <= GAP:
-            continue
-        mid = (a + b) / 2
-        sp, tr = value_at(s, mid), value_at(t, mid)
-        if sp is None or tr is None:
-            continue  # intersect: keep only stretches covered by both layers
-        segments.append({"rid": rid, "begin": a, "end": b, "miles": round(b - a, 3),
-                         "speed_mph": int(sp["speed_mph"]), "aadt": int(tr["aadt"])})
-seg = pd.DataFrame(segments)
+seg = overlay(speed, traffic, routes, GAP)
 seg.to_csv("outputs/speed_traffic_segments.csv", index=False)
 
 print(f"Overlay: {len(seg):,} combined segments covering {seg['miles'].sum():,.1f} miles")

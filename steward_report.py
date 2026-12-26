@@ -8,6 +8,8 @@ Run it in your wa-highway-lrs folder after arm_to_srmp.py.
 """
 import pandas as pd
 
+from lrs_tools import categorize
+
 MATCH = 0.05      # miles; same tolerance as Lesson 2
 NEAR_JUMP = 0.10  # miles; a culvert this close to a milepost equation is ambiguous
 RAMP_WORDS = r"ramp|ROW|Ext|exit|cloverleaf|Maint|couplet|frontage"
@@ -21,41 +23,7 @@ c["matches"] = c["srmp_error_mi"].abs() <= MATCH
 bad = c[~c["matches"]].copy()
 
 
-def nearest_jump(rid, arm):
-    j = jumps[jumps["route"] == rid]
-    if j.empty:
-        return None
-    return (j["arm"] - arm).abs().min()
-
-
-def categorize(row):
-    recorded, arm, converted = row.wsdot_srmp, row.route_measure, row.converted_srmp
-    name = str(row.road_name)
-    gap = nearest_jump(row.rid, arm)
-    if abs(recorded - arm) <= MATCH and abs(converted - arm) >= CLEAR_GAP:
-        return ("Recorded ARM, not SRMP",
-                f"WSDOT's recorded milepost ({recorded}) equals the true distance (ARM {arm}), "
-                f"but the sign milepost here is {converted}.",
-                f"Change the recorded milepost to {converted}.")
-    if abs(row.srmp_error_mi) > BIG and pd.Series([name]).str.contains(RAMP_WORDS, case=False).iloc[0]:
-        return ("Milepost of a ramp or related roadway",
-                f"'{name.strip()}' is a ramp, exit or right-of-way record; its milepost ({recorded}) "
-                f"seems measured along that roadway, not the highway mainline ({converted}).",
-                "Confirm which roadway the culvert belongs to, then record the route and milepost of that roadway.")
-    if gap is not None and gap <= NEAR_JUMP:
-        return ("Next to a milepost equation",
-                f"The culvert is {gap:.2f} mi from a milepost jump, where 'back' and 'ahead' sign values differ.",
-                "Check which side of the equation the culvert is on and add a back/ahead indicator.")
-    if abs(row.srmp_error_mi) <= BIG:
-        return ("Small difference",
-                f"Off by {abs(row.srmp_error_mi):.2f} mi. May come from an older LRS version or an imprecise location.",
-                "Check the location against imagery and the LRS date the milepost was recorded under.")
-    return ("Large difference, unexplained",
-            f"Off by {abs(row.srmp_error_mi):.2f} mi with no ramp label or nearby equation.",
-            "Field-check or compare against imagery before using this record.")
-
-
-bad[["category", "reason", "suggested_fix"]] = bad.apply(lambda r: pd.Series(categorize(r)), axis=1)
+bad[["category", "reason", "suggested_fix"]] = bad.apply(lambda r: pd.Series(categorize(r, jumps, MATCH, NEAR_JUMP, CLEAR_GAP, BIG)), axis=1)
 order = ["Recorded ARM, not SRMP", "Milepost of a ramp or related roadway", "Next to a milepost equation",
          "Small difference", "Large difference, unexplained"]
 bad["category"] = pd.Categorical(bad["category"], order, ordered=True)
